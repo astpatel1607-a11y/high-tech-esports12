@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Check, Loader2, X } from "lucide-react";
+import { Check, Loader2, Pencil, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import StatusBadge from "@/components/common/StatusBadge";
+import EditRegistrationDialog from "@/components/admin/EditRegistrationDialog";
 import { formatSlotDate } from "@/lib/brand";
 import { reviewRegistration } from "@/lib/fn-admin";
 
@@ -14,6 +15,7 @@ export default function RegistrationRow({ registration }) {
   const review = useServerFn(reviewRegistration);
   const [slot, setSlot] = useState(registration.slot_number || "");
   const [busy, setBusy] = useState("");
+  const [editing, setEditing] = useState(false);
 
   async function run(action, slotNumber) {
     setBusy(action);
@@ -68,6 +70,14 @@ export default function RegistrationRow({ registration }) {
         >
           {busy === "reject" ? <Loader2 className="mr-1 h-3 w-3 animate-spin" /> : <X className="mr-1 h-3 w-3" />} Reject
         </Button>
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={() => setEditing(true)}
+          className="h-8 border-white/15 bg-white/5 font-heading text-[10px] font-bold uppercase tracking-[0.12em]"
+        >
+          <Pencil className="mr-1 h-3 w-3" /> Edit
+        </Button>
         <div className="ml-auto flex items-center gap-1.5">
           <Input
             value={slot}
@@ -87,6 +97,8 @@ export default function RegistrationRow({ registration }) {
           </Button>
         </div>
       </div>
+
+      <EditRegistrationDialog registration={registration} open={editing} onOpenChange={setEditing} />
     </div>
   );
 }

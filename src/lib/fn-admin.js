@@ -119,6 +119,83 @@ export const reviewRegistration = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
+export const updateRegistrationDetails = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(
+    z.object({
+      registrationId: z.string().min(1),
+      teamName: z.string().trim().min(1).max(40),
+      teamTag: z.string().trim().max(6).optional().default(""),
+      captainIgn: z.string().trim().min(1).max(24),
+      captainGameId: z.string().trim().max(24).optional().default(""),
+      logoUrl: z.string().trim().max(500).optional().default(""),
+    }),
+  )
+  .handler(async ({ data, context }) => {
+    requireAdmin(context);
+    const db = context.getBase44().asServiceRole;
+
+    const registration = await db.entities.Registration.get(data.registrationId);
+    if (!registration) throw new Error("Registration not found.");
+
+    const tag = (data.teamTag || data.teamName.slice(0, 4)).toUpperCase();
+    const members = (registration.members || []).map((member, index) =>
+      member.is_captain || index === 0
+        ? {
+            ...member,
+            name: data.captainIgn,
+            ign: data.captainIgn,
+            ...(data.captainGameId ? { game_id: data.captainGameId } : {}),
+          }
+        : member,
+    );
+
+    await db.entities.Registration.update(registration.id, {
+      team_name: data.teamName,
+      team_tag: tag,
+      captain_ign: data.captainIgn,
+      captain_game_id: data.captainGameId || registration.captain_game_id || "",
+      members,
+    });
+
+    if (registration.team_id) {
+      const team = await db.entities.Team.get(registration.team_id).catch(() => null);
+      if (team) {
+        await db.entities.Team.update(team.id, {
+          name: data.teamName,
+          tag,
+          members,
+          ...(data.logoUrl ? { logo_url: data.logoUrl } : {}),
+        });
+      }
+    }
+
+    await db.entities.Payment.updateMany(
+      { registration_id: registration.id },
+      { $set: { team_name: data.teamName } },
+    );
+
+    await notifyUser(
+      db,
+      registration.captain_user_id || registration.created_by_id,
+      "Team details updated",
+      `An admin updated the team details for ${registration.tournament_name}.`,
+      "registration",
+      `/tournaments/${registration.tournament_id}`,
+    );
+
+    await logAction(
+      db,
+      context.user,
+      "registration_updated",
+      "Registration",
+      registration.id,
+      `${registration.team_name} → ${data.teamName}`,
+    );
+
+    return { ok: true };
+  });
+
 export const reviewPayment = createServerFn({ method: "POST" })
   .middleware([requireUser])
   .validator(
