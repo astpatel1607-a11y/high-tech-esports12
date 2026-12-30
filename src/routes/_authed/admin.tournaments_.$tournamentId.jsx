@@ -10,6 +10,7 @@ import MatchAdminRow from "@/components/admin/MatchAdminRow";
 import NewMatchForm from "@/components/admin/NewMatchForm";
 import RegistrationRow from "@/components/admin/RegistrationRow";
 import PaymentsSheetDownload from "@/components/admin/PaymentsSheetDownload";
+import SlotListCard from "@/components/admin/SlotListCard";
 import { fetchGames, gameFormat } from "@/lib/queries";
 import { formatINR, formatSlotDate } from "@/lib/brand";
 
@@ -81,6 +82,11 @@ function ManageTournament() {
           </div>
         </div>
       </Panel>
+
+      <section>
+        <SectionHeader title="Slot list" subtitle="Confirmed teams with their slot numbers · download as an image" />
+        <SlotListCard tournament={tournament} registrations={registrations} />
+      </section>
 
       <section>
         <SectionHeader title="Payments sheet" subtitle="Download this tournament's payments as a spreadsheet file" />
